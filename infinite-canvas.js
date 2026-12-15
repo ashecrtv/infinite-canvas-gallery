@@ -142,6 +142,7 @@
     img.src = piece.src;
     img.alt = alt;
     img.draggable = false;
+    img.loading = "lazy"; // the loader below fetches them in order of need
     if (sync) img.decoding = "sync";
     var crop = piece.crop;
     if (crop) {
@@ -208,7 +209,8 @@
     var tiles = { columns: [], rows: [] };
     var list = listGeometry(pieces, 0);
     var listCopies = [];
-    var imagesReady = false;
+    var imagesReady = false; // every picture decoded: the list can fly
+    var canvasReady = false; // the pictures on screen are decoded: the canvas can show
     var phase = "explore"; // explore | toList | listAnimating | list | toExplore | landing
     var isDragging = false;
     var isMoving = false;
@@ -280,9 +282,11 @@
       if (w === size.w && h === size.h) return;
       size = { w: w, h: h };
       scale = clamp(Math.min(w / DESIGN_WIDTH, h / DESIGN_HEIGHT), 0.6, 1);
+      // Just enough copies of the tile to cover the screen wherever the view wraps, with a margin
+      // for the parallax drift and for the staggered columns that hang half a cell below their tile.
       tiles = {
-        columns: range(Math.ceil(w / (TILE_WIDTH * scale) / 2) + 1),
-        rows: range(Math.ceil(h / (TILE_HEIGHT * scale) / 2) + 1),
+        columns: range(Math.ceil((w / 2 + 100) / (TILE_WIDTH * scale) + 0.5)),
+        rows: range(Math.ceil((h / 2 + 100 + (CELL_HEIGHT / 2) * scale) / (TILE_HEIGHT * scale) + 0.5)),
       };
       list = listGeometry(pieces, h);
       var copies = range(Math.ceil(w / list.total / 2) + 1);
@@ -311,13 +315,14 @@
 
     function render() {
       var ready = imagesReady && size.w > 0;
+      var showable = (canvasReady || imagesReady) && size.w > 0;
       var isListMode = phase === "listAnimating" || phase === "list";
-      var showCanvas = ready && (phase === "explore" || phase === "landing");
+      var showCanvas = showable && (phase === "explore" || phase === "landing");
       var primaryAtCanvas = phase === "toList" || phase === "toExplore" || phase === "landing";
       var primaryAnimates = phase === "listAnimating" || phase === "toExplore";
 
       // Settings that rarely change are only written when they do, to keep each frame cheap.
-      var stateKey = [isDragging, isMoving, phase, ready].join();
+      var stateKey = [isDragging, isMoving, phase, ready, showable].join();
       var stateChanged = stateKey !== lastStateKey;
       lastStateKey = stateKey;
       if (stateChanged) {
@@ -577,23 +582,51 @@
     );
     root.addEventListener("dblclick", resetView);
 
-    // Fetch and decode every picture once up front, so neither view ever shows a half-loaded image.
-    Promise.all(
-      pieces.map(function (piece) {
-        var image = new Image();
-        image.src = piece.src;
-        return image.decode().catch(function () {
-          return undefined;
-        });
-      }),
-    ).then(function () {
-      imagesReady = true;
-      render();
-    });
-
     // The canvas fills whatever element it is in, so everything is measured from that element.
     new ResizeObserver(measure).observe(root);
     measure();
+
+    // Pictures load in order of need: the ones on screen first, and the canvas shows as soon as those
+    // are ready (or after 2.5s at most). The rest follow in the background; the list waits for all of
+    // them, so its flight never shows a half-loaded picture.
+    function decode(piece) {
+      var image = new Image();
+      image.src = piece.src;
+      return image.decode().catch(function () {
+        return undefined;
+      });
+    }
+    var onScreen = [];
+    layout.forEach(function (placement) {
+      var x = placement.x * scale;
+      var y = placement.y * scale;
+      var w = placement.width * placement.size * scale;
+      var h = placement.height * placement.size * scale;
+      var visible = x + w > -size.w / 2 && x < size.w / 2 && y + h > -size.h / 2 && y < size.h / 2;
+      if (visible && onScreen.indexOf(placement.index) === -1) onScreen.push(placement.index);
+    });
+    var firstPaint = Promise.all(
+      onScreen.map(function (index) {
+        return decode(pieces[index]);
+      }),
+    );
+    Promise.race([
+      firstPaint,
+      new Promise(function (resolve) {
+        window.setTimeout(resolve, 2500);
+      }),
+    ]).then(function () {
+      canvasReady = true;
+      render();
+    });
+    firstPaint
+      .then(function () {
+        return Promise.all(pieces.map(decode));
+      })
+      .then(function () {
+        imagesReady = true;
+        render();
+      });
 
     setupCursorEffects(root, parallax);
   }
