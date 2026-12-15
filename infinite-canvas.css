@@ -1,0 +1,247 @@
+.tds-ic {
+  --tds-ic-bg: #f4f4f4;
+  --tds-ic-ink: #262626;
+  --tds-ic-muted: #828282;
+  --tds-ic-toggle: rgba(244, 244, 244, 0.9);
+  --tds-ic-active: #efefef;
+
+  position: relative;
+  /* Lets the pixel trail sit behind the artwork while staying above the page background. */
+  isolation: isolate;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  overscroll-behavior: contain;
+  background: var(--tds-ic-bg);
+  font-family: var(--tds-sans, "Geist", system-ui, sans-serif);
+}
+.tds-ic.is-dragging {
+  cursor: grabbing;
+}
+.tds-ic:focus-visible {
+  outline: 1px solid #111;
+  outline-offset: -4px;
+}
+
+/* The pointer drifts this layer a little the other way, for depth. */
+.tds-ic__parallax {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.tds-ic__world {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform-origin: center;
+  will-change: transform;
+  pointer-events: none;
+}
+/* The copy of the canvas that is hidden while the list shows must not react to hover. */
+.tds-ic__world[aria-hidden="true"] .tds-ic__piece {
+  pointer-events: none;
+}
+
+.tds-ic__piece,
+.tds-ic__item {
+  position: absolute;
+  margin: 0;
+  background: transparent;
+  transform-origin: top left;
+}
+.tds-ic__piece {
+  pointer-events: auto;
+}
+.tds-ic__item {
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+.tds-ic__frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+}
+.tds-ic__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  user-select: none;
+  /* Black and white until hovered, then it eases into colour. */
+  filter: grayscale(1);
+  transition:
+    filter 450ms ease,
+    opacity 260ms ease;
+}
+.tds-ic__piece:hover .tds-ic__img,
+.tds-ic__item:hover .tds-ic__img {
+  filter: grayscale(0);
+}
+
+/* The caption sits under the card's bottom-left corner. */
+.tds-ic__caption {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 14px;
+  transform-origin: top left;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  translate: 0 4px;
+  /* Leaving hides it at once, so dragging across cards never flashes captions. */
+  transition:
+    opacity 160ms ease,
+    translate 160ms ease;
+}
+/* It only appears once the pointer has rested on the card for half a second. */
+.tds-ic__piece:hover .tds-ic__caption,
+.tds-ic__item:hover .tds-ic__caption {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 260ms ease 500ms,
+    translate 260ms ease 500ms;
+}
+.tds-ic.is-dragging .tds-ic__caption,
+.tds-ic.is-moving .tds-ic__caption {
+  opacity: 0;
+  transition: none;
+}
+.tds-ic__project {
+  font-family: var(--tds-serif, "Instrument Serif", Georgia, serif);
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--tds-ic-ink);
+}
+.tds-ic__services {
+  font-family: var(--tds-sans, "Geist", system-ui, sans-serif);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--tds-ic-muted);
+}
+
+/* The list: one row of cards that loops sideways. */
+.tds-ic__list {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.tds-ic.is-list:not(.is-dragging) .tds-ic__list {
+  pointer-events: auto;
+}
+
+/* Explore / List */
+.tds-ic__toggle {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 48px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 5px;
+  background: var(--tds-ic-toggle);
+  backdrop-filter: blur(10px);
+  transform: translateX(-50%);
+}
+.tds-ic__toggle button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 32px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #333;
+  cursor: pointer;
+  font-family: var(--tds-serif, "Instrument Serif", Georgia, serif);
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+.tds-ic__toggle button:hover {
+  color: #000;
+}
+.tds-ic__toggle button.is-active {
+  background: var(--tds-ic-active);
+  color: #222;
+}
+.tds-ic__toggle button:disabled {
+  cursor: progress;
+  opacity: 0.5;
+}
+.tds-ic__toggle button:focus-visible {
+  outline: 1px solid #111;
+  outline-offset: 2px;
+}
+
+/* Cursor effects (mouse and trackpad only; the script doesn't create them on touch screens) */
+.tds-ic__trail {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.tds-ic__blob {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  top: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  mix-blend-mode: difference;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms ease;
+  will-change: transform;
+}
+@media (pointer: fine) {
+  .tds-ic,
+  .tds-ic * {
+    cursor: none !important;
+  }
+}
+
+/* Nothing to hover on a touch screen, so the artwork stays in colour. */
+@media (hover: none) {
+  .tds-ic__img {
+    filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tds-ic__item,
+  .tds-ic__toggle button {
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+}
