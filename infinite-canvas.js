@@ -12,8 +12,8 @@
   // every visit). Every picture stays inside its own cell with a clean gutter, so nothing overlaps,
   // even where tiles meet.
   // ---------------------------------------------------------------------------------------------
-  var COLUMNS = 6;
-  var ROWS = 3;
+  var COLUMNS = 8; // even, so the stagger lines up where tiles meet
+  var ROWS = 6; // 48 cells: room for every piece at least once
   var CELL_WIDTH = 500;
   var CELL_HEIGHT = 520;
   var MAX_IMAGE_WIDTH = 330;
@@ -164,6 +164,8 @@
     services.textContent = piece.services;
     caption.appendChild(project);
     caption.appendChild(services);
+    // No project and no services: no caption at all.
+    if (!piece.project && !piece.services) caption.style.display = "none";
     return caption;
   }
 
