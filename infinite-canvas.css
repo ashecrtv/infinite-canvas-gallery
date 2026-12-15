@@ -1,9 +1,9 @@
 .tds-ic {
-  --tds-ic-bg: #f4f4f4;
-  --tds-ic-ink: #262626;
-  --tds-ic-muted: #828282;
-  --tds-ic-toggle: rgba(244, 244, 244, 0.9);
-  --tds-ic-active: #efefef;
+  --tds-ic-bg: #f6f5f0;
+  --tds-ic-ink: #121212;
+  --tds-ic-muted: #6e6c66;
+  --tds-ic-toggle: rgba(246, 245, 240, 0.9);
+  --tds-ic-active: #e8e6df;
 
   position: relative;
   /* Lets the pixel trail sit behind the artwork while staying above the page background. */
@@ -22,7 +22,7 @@
   cursor: grabbing;
 }
 .tds-ic:focus-visible {
-  outline: 1px solid #111;
+  outline: 1px solid #121212;
   outline-offset: -4px;
 }
 
@@ -77,16 +77,12 @@
   max-width: none;
   object-fit: cover;
   user-select: none;
-  /* Black and white until hovered, then it eases into colour. */
-  filter: grayscale(1);
+  /* Full colour from the start (matches the rest of ashergreenephoto.com). */
   transition:
     filter 450ms ease,
     opacity 260ms ease;
 }
-.tds-ic__piece:hover .tds-ic__img,
-.tds-ic__item:hover .tds-ic__img {
-  filter: grayscale(0);
-}
+
 
 /* The caption sits under the card's bottom-left corner. */
 .tds-ic__caption {
@@ -171,10 +167,10 @@
   border: 0;
   border-radius: 3px;
   background: transparent;
-  color: #333;
+  color: #6e6c66;
   cursor: pointer;
-  font-family: var(--tds-serif, "Instrument Serif", Georgia, serif);
-  font-size: 15px;
+  font-family: var(--tds-mono, "IBM Plex Mono", ui-monospace, monospace);
+  font-size: 12px;
   font-weight: 400;
   letter-spacing: 0.08em;
   line-height: 1;
@@ -185,18 +181,18 @@
     color 200ms ease;
 }
 .tds-ic__toggle button:hover {
-  color: #000;
+  color: #121212;
 }
 .tds-ic__toggle button.is-active {
   background: var(--tds-ic-active);
-  color: #222;
+  color: #121212;
 }
 .tds-ic__toggle button:disabled {
   cursor: progress;
   opacity: 0.5;
 }
 .tds-ic__toggle button:focus-visible {
-  outline: 1px solid #111;
+  outline: 1px solid #121212;
   outline-offset: 2px;
 }
 
