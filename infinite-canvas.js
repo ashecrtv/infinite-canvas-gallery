@@ -700,20 +700,20 @@
     };
 
     var loop = function (now) {
-      // Blob: trails the pointer and stretches along its direction with speed.
+      // Cursor picture: trails the pointer.
       var previousX = blobPosition.x;
       var previousY = blobPosition.y;
       blobPosition.x += (pointer.x - blobPosition.x) * 0.22;
       blobPosition.y += (pointer.y - blobPosition.y) * 0.22;
       var velocityX = blobPosition.x - previousX;
       var velocityY = blobPosition.y - previousY;
-      var stretch = reduceMotion ? 0 : Math.min(Math.hypot(velocityX, velocityY) / 40, 0.55);
-      var angle = Math.atan2(velocityY, velocityX);
       hoverScale += (hoverTarget * (pressed ? 0.8 : 1) - hoverScale) * 0.15;
 
+      // The cursor picture leans a little into the direction it moves, and never stretches or spins.
+      var lean = reduceMotion ? 0 : Math.max(-12, Math.min(12, velocityX * 1.5));
       blob.style.transform =
-        "translate3d(" + blobPosition.x + "px, " + blobPosition.y + "px, 0) translate(-50%, -50%) rotate(" + angle +
-        "rad) scale(" + hoverScale * (1 + stretch) + ", " + hoverScale * (1 - stretch * 0.45) + ")";
+        "translate3d(" + blobPosition.x + "px, " + blobPosition.y + "px, 0) translate(-50%, -50%) rotate(" + lean +
+        "deg) scale(" + hoverScale + ")";
       blob.style.opacity = visible ? "1" : "0";
 
       // Pixel trail: faint grid-snapped grey squares that ease out over their lifetime.
