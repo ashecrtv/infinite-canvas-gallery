@@ -1,5 +1,5 @@
 // Your work. Each entry is one card on the canvas.
-//   src       the picture, e.g. "images/my-project.jpg" (about 1,000px on the long side is plenty)
+//   src       the picture, e.g. "images/my-project.jpg" (about 760px on the long side is plenty)
 //   alt       a short description of the picture, for screen readers
 //   width,    the card's shape: match it to the picture's proportions
 //   height    (in px at full scale; about 300 on the long side)

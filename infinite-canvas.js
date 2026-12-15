@@ -85,7 +85,8 @@
   // ---------------------------------------------------------------------------------------------
   // Canvas
   // ---------------------------------------------------------------------------------------------
-  var EASE = 0.085; // how much of the remaining distance the view covers each frame
+  var EASE = 0.085; // how much of the remaining distance the view covers each frame (at 60fps) while dragging
+  var WHEEL_EASE = 0.22; // the same for the wheel and trackpad, which already glide on their own
   var THROW = 140; // how far a flick carries on after you let go
   var FLIGHT_MS = 1000; // one card flying between the views
   var STAGGER_MS = 45; // delay between one card's flight and the next
@@ -306,6 +307,8 @@
       };
     }
 
+    var lastStateKey = "";
+
     function render() {
       var ready = imagesReady && size.w > 0;
       var isListMode = phase === "listAnimating" || phase === "list";
@@ -313,23 +316,30 @@
       var primaryAtCanvas = phase === "toList" || phase === "toExplore" || phase === "landing";
       var primaryAnimates = phase === "listAnimating" || phase === "toExplore";
 
-      root.classList.toggle("is-dragging", isDragging);
-      root.classList.toggle("is-moving", isMoving);
-      root.classList.toggle("is-list", isListMode);
-      root.setAttribute(
-        "aria-label",
-        isListMode ? "Scrollable looping list of artwork" : "Draggable infinite canvas of artwork",
-      );
+      // Settings that rarely change are only written when they do, to keep each frame cheap.
+      var stateKey = [isDragging, isMoving, phase, ready].join();
+      var stateChanged = stateKey !== lastStateKey;
+      lastStateKey = stateKey;
+      if (stateChanged) {
+        root.classList.toggle("is-dragging", isDragging);
+        root.classList.toggle("is-moving", isMoving);
+        root.classList.toggle("is-list", isListMode);
+        root.setAttribute(
+          "aria-label",
+          isListMode ? "Scrollable looping list of artwork" : "Draggable infinite canvas of artwork",
+        );
+      }
 
       var offsetX = wrap(current.cx, TILE_WIDTH * scale);
       var offsetY = wrap(current.cy, TILE_HEIGHT * scale);
-      worldEl.setAttribute("aria-hidden", String(!showCanvas));
       worldEl.style.transform = "translate3d(" + offsetX + "px, " + offsetY + "px, 0) scale(" + scale + ")";
-      worldEl.style.opacity = showCanvas ? "1" : "0";
-      worldEl.style.transition = "opacity " + (phase === "landing" ? LANDING_MS : 320) + "ms ease";
-
-      listEl.setAttribute("aria-hidden", String(phase === "explore"));
-      listEl.style.visibility = phase === "explore" ? "hidden" : "visible";
+      if (stateChanged) {
+        worldEl.setAttribute("aria-hidden", String(!showCanvas));
+        worldEl.style.opacity = showCanvas ? "1" : "0";
+        worldEl.style.transition = "opacity " + (phase === "landing" ? LANDING_MS : 320) + "ms ease";
+        listEl.setAttribute("aria-hidden", String(phase === "explore"));
+        listEl.style.visibility = phase === "explore" ? "hidden" : "visible";
+      }
 
       // While the canvas shows, the hidden list only needs updating after it is rebuilt or the view changes.
       if (phase !== "explore" || itemsDirty) {
@@ -352,6 +362,7 @@
         });
       }
 
+      if (!stateChanged) return;
       exploreButton.classList.toggle("is-active", !isListMode);
       exploreButton.setAttribute("aria-pressed", String(phase === "explore" || phase === "landing"));
       exploreButton.disabled = !ready;
@@ -373,8 +384,12 @@
     }
 
     // Eases the visible position towards the target: that is the smooth trailing feel while dragging.
-    function tick() {
-      var ease = reduceMotionQuery.matches ? 1 : EASE;
+    function tick(now) {
+      // Time-based, so it moves at the same speed on 60Hz and 120Hz screens.
+      var elapsed = lastTick === null ? 16.7 : Math.min(now - lastTick, 64);
+      lastTick = now;
+      var base = lastInput === "wheel" ? WHEEL_EASE : EASE;
+      var ease = reduceMotionQuery.matches ? 1 : 1 - Math.pow(1 - base, elapsed / 16.7);
       current.cx += (target.cx - current.cx) * ease;
       current.cy += (target.cy - current.cy) * ease;
       current.lx += (target.lx - current.lx) * ease;
@@ -390,7 +405,11 @@
         Math.abs(target.cx - current.cx) > 2 || Math.abs(target.cy - current.cy) > 2 || Math.abs(target.lx - current.lx) > 2;
       render();
       frameId = settled && !drag ? null : requestAnimationFrame(tick);
+      if (frameId === null) lastTick = null;
     }
+
+    var lastTick = null;
+    var lastInput = "drag";
 
     function startLoop() {
       if (frameId === null) frameId = requestAnimationFrame(tick);
@@ -504,6 +523,7 @@
     });
 
     root.addEventListener("pointerdown", function (event) {
+      lastInput = "drag";
       if (event.button !== 0 || event.target.closest("button") || (phase !== "explore" && phase !== "list")) return;
       root.setPointerCapture(event.pointerId);
       drag = {
@@ -548,7 +568,10 @@
       "wheel",
       function (event) {
         event.preventDefault();
-        moveTarget(-event.deltaX, -event.deltaY);
+        // Some mice report lines or pages rather than pixels.
+        var unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? size.h || 800 : 1;
+        lastInput = "wheel";
+        moveTarget(-event.deltaX * unit, -event.deltaY * unit);
       },
       { passive: false },
     );
