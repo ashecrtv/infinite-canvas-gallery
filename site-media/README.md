@@ -6,3 +6,5 @@ Files used by ashergreenephoto.com (the Format site), served from GitHub Pages.
 - `selected-work/`: cover photos for the home page Selected Work cards.
 
 Nothing in the BTS gallery uses these files. Removing or renaming one breaks the home page block that links to it.
+
+- `giants/ribbon-board.mp4`: ribbon board divider on the New York Giants page. Animation by CONTINO (https://continonewyork.com/work/new-york-giants).
