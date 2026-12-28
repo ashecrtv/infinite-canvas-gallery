@@ -7,4 +7,4 @@ Files used by ashergreenephoto.com (the Format site), served from GitHub Pages.
 
 Nothing in the BTS gallery uses these files. Removing or renaming one breaks the home page block that links to it.
 
-- `giants/ribbon-board.mp4`: ribbon board divider on the New York Giants page. Animation by CONTINO (https://continonewyork.com/work/new-york-giants).
+- `giants/`: the two motion clips on the New York Giants page, the turning GIANTS 100 logo and the ribbon board divider. Animation by CONTINO (https://continonewyork.com/work/new-york-giants).
